@@ -1,0 +1,31 @@
+
+schtasks /Create /TN "DBA_Mantenimiento" /SC DAILY /ST 02:30 `
+  /TR "cmd /c psql -U postgres -d comercial_desempeno -X -f C:\dba\unidad04_mantenimiento.sql >> C:\dba\mantenimiento.log 2>&1"
+
+Alerta de conexiones cada cinco minutos. Adaptacion a Windows del horario del apartado 20.1.
+
+schtasks /Create /TN "DBA_Alerta_Conexiones" /SC MINUTE /MO 5 /TR "cmd /c C:\dba\alerta.cmd"
+
+Contenido propuesto para C:\dba\alerta.cmd
+
+@echo off
+psql -U postgres -d comercial_desempeno -X -q -f C:\dba\unidad04_alerta_conexiones.sql >> C:\dba\alertas.log 2>&1
+set "rc=%ERRORLEVEL%"
+if not "%rc%"=="0" echo %DATE% %TIME% codigo %rc% >> C:\dba\alertas_pendientes.log
+exit /b %rc%
+
+El responsable revisa el historial y los avisos pendientes. No hay envio automatico de correo configurado.
+
+Pruebas de los apartados 18 y 19 desde la carpeta sql en PowerShell. Consultar $LASTEXITCODE justo despues de cada comando.
+
+psql -U postgres -d comercial_desempeno -X -f unidad04_mantenimiento.sql
+$LASTEXITCODE
+psql -U postgres -d comercial_desempeno -X -f unidad04_alerta_conexiones.sql
+$LASTEXITCODE
+psql -U postgres -d comercial_desempeno -X -v umbral=1 -f unidad04_alerta_conexiones.sql
+$LASTEXITCODE
+psql -U postgres -d comercial_desempeno -X -f alerta_propia.sql
+$LASTEXITCODE
+psql -U postgres -d comercial_desempeno -X -v umbral=1 -f alerta_propia.sql
+$LASTEXITCODE
+La alerta de filas muertas al 1 % se comprueba antes de ejecutar VACUUM.
